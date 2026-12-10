@@ -63,6 +63,16 @@ jobs:
           [ "$release_count" -gt 0 ] || { echo 'No HangarBay releases found' >&2; exit 1; }
           [ "$rpm_count" -gt 0 ] || { echo 'No RPM packages are available yet' >&2; exit 1; }
           createrepo_c --workers 2 site
+          cat > site/index.html <<'EOF'
+          <!doctype html>
+          <html lang="en">
+          <meta charset="utf-8">
+          <title>HangarBay RPM Repository</title>
+          <h1>HangarBay RPM Repository</h1>
+          <p>Configure Yum or DNF to use this repository, then install packages by name.</p>
+          <p><a href="repodata/repomd.xml">Repository metadata</a></p>
+          </html>
+          EOF
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
