@@ -79,7 +79,7 @@ jobs:
           <p><a href="repodata/repomd.xml">Repository metadata</a></p>
           </html>
           EOF
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: site
       - name: Deploy to GitHub Pages
