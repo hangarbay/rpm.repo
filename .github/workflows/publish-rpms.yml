@@ -1,6 +1,9 @@
 name: publish RPM repository
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
   schedule:
     - cron: '17 4 * * *'
