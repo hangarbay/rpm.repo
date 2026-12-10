@@ -7,7 +7,7 @@ The GitHub Actions workflow rebuilds the repository from RPM assets in public Ha
 GitHub Pages must be enabled for this repository with the source set to **GitHub Actions**. The repository base URL is:
 
 ```text
-https://hangarbay.github.io/rpm-repo/
+https://hangarbay.github.io/rpm.repo/
 ```
 
 The workflow needs no source-repository secret because it discovers public organization repositories and downloads public release assets.
