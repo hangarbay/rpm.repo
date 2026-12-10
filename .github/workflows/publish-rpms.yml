@@ -65,7 +65,10 @@ jobs:
           done <<< "$repos"
           [ "$release_count" -gt 0 ] || { echo 'No HangarBay releases found' >&2; exit 1; }
           [ "$rpm_count" -gt 0 ] || { echo 'No RPM packages are available yet' >&2; exit 1; }
-          createrepo_c --workers 2 site
+          createrepo_c --compatibility --compress-type=gz --workers 2 site
+          primary=$(find site/repodata -maxdepth 1 -name '*-primary.xml.gz' -print -quit)
+          [ -n "$primary" ] || { echo 'createrepo_c did not generate gzip primary metadata' >&2; exit 1; }
+          gzip -t "$primary"
           cat > site/index.html <<'EOF'
           <!doctype html>
           <html lang="en">
