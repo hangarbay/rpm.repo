@@ -1,0 +1,71 @@
+name: publish RPM repository
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * *'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: rpm-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Install repository tooling
+        run: sudo apt-get update && sudo apt-get install -y createrepo-c
+      - name: Download published RPMs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p site download seen
+          rpm_count=0
+          release_count=0
+          repos=$(gh api --paginate '/orgs/hangarbay/repos?type=public&per_page=100' --jq '.[].full_name')
+          while IFS= read -r repo; do
+            [ -n "$repo" ] || continue
+            tags=$(gh release list --repo "$repo" --limit 1000 --json tagName --jq '.[].tagName' 2>/dev/null || true)
+            if [ -z "$tags" ]; then
+              continue
+            fi
+            while IFS= read -r tag; do
+              [ -n "$tag" ] || continue
+              release_count=$((release_count + 1))
+              has_rpm=$(gh release view "$tag" --repo "$repo" --json assets --jq '[.assets[].name | select(endswith(".rpm"))] | length > 0')
+              if [ "$has_rpm" != true ]; then
+                continue
+              fi
+              gh release download "$tag" --repo "$repo" --pattern '*.rpm' --dir "download/$repo/$tag"
+              while IFS= read -r rpm; do
+                filename=$(basename "$rpm")
+                if [ -e "site/$filename" ]; then
+                  existing_repo=$(cat "seen/$filename")
+                  if [ "$existing_repo" != "$repo" ]; then
+                    filename="${repo##*/}-$filename"
+                  fi
+                fi
+                cp "$rpm" "site/$filename"
+                printf '%s\n' "$repo" > "seen/$filename"
+                rpm_count=$((rpm_count + 1))
+              done < <(find "download/$repo/$tag" -maxdepth 1 -name '*.rpm' -type f)
+            done <<< "$tags"
+          done <<< "$repos"
+          [ "$release_count" -gt 0 ] || { echo 'No HangarBay releases found' >&2; exit 1; }
+          [ "$rpm_count" -gt 0 ] || { echo 'No RPM packages are available yet' >&2; exit 1; }
+          createrepo_c --workers 2 site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
